@@ -1,0 +1,312 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>show_widget</title>
+</head>
+<body>
+
+<style>
+:root{
+--primary:#F3A04C;--accent:#E58522;--background:#F4F4F6;--panel-bg:#FEFDFC;--card-bg:#fff;
+--tooltip-bg:#454545;--success:#40B43E;--warning:#EBA400;--destructive:#E65C53;
+--destructive-hover:#D14B42;--primary-foreground:#fff;--text-primary:rgba(0,0,0,.8);
+--text-secondary:rgba(0,0,0,.5);--text-tertiary:rgba(0,0,0,.35);--intensity-0:rgba(0,0,0,0);
+--intensity-3:rgba(0,0,0,.03);--intensity-4:rgba(0,0,0,.04);--intensity-6:rgba(0,0,0,.06);
+--intensity-8:rgba(0,0,0,.08);--intensity-12:rgba(0,0,0,.12);--intensity-16:rgba(0,0,0,.16);
+--intensity-20:rgba(0,0,0,.2);--intensity-35:rgba(0,0,0,.35);--intensity-60:rgba(0,0,0,.6);
+--input-shadow:rgba(0,0,0,.08);--radius-sm:8px;--radius-md:10px;--radius-lg:14px;--radius-xl:18px;
+font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif
+}
+@media (prefers-color-scheme:dark){
+:root{
+--background:#232324;--panel-bg:#332D28;--card-bg:#2E2E2E;--tooltip-bg:#BABABA;
+--primary-foreground:#000;--text-primary:rgba(255,255,255,.8);--text-secondary:rgba(255,255,255,.5);
+--text-tertiary:rgba(255,255,255,.35);--intensity-0:rgba(255,255,255,0);
+--intensity-3:rgba(255,255,255,.03);--intensity-4:rgba(255,255,255,.04);
+--intensity-6:rgba(255,255,255,.06);--intensity-8:rgba(255,255,255,.08);
+--intensity-12:rgba(255,255,255,.12);--intensity-16:rgba(255,255,255,.16);
+--intensity-20:rgba(255,255,255,.2);--intensity-35:rgba(255,255,255,.35);
+--intensity-60:rgba(255,255,255,.6);--input-shadow:rgba(0,0,0,.28)
+}
+}
+*{box-sizing:border-box}
+button,select,input[type=range]{cursor:pointer}
+</style>
+
+<div style="display:block;width:100%;color:var(--text-primary);">
+
+  <div style="background:var(--panel-bg);border:.5px solid var(--intensity-8);border-radius:14px;padding:16px 20px;margin-bottom:14px;">
+    <div style="font-size:14px;font-weight:500;margin-bottom:12px;">参数设置</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+      <div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">票面利率 (Coupon Rate)</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input id="couponSlider" type="range" min="1" max="15" step="0.5" value="6" style="flex:1;">
+          <span id="couponVal" style="font-size:13px;font-weight:500;min-width:36px;color:var(--accent);">6.0%</span>
+        </div>
+      </div>
+      <div>
+        <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">最大期限 (年)</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input id="matSlider" type="range" min="5" max="30" step="1" value="20" style="flex:1;">
+          <span id="matVal" style="font-size:13px;font-weight:500;min-width:36px;color:var(--accent);">20 年</span>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">折价债券 YTD（高于票面利率）</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input id="discYTDSlider" type="range" min="0.5" max="15" step="0.5" value="10" style="flex:1;">
+        <span id="discYTDVal" style="font-size:13px;font-weight:500;min-width:36px;color:#58B2DC;">10.0%</span>
+      </div>
+    </div>
+    <div style="margin-top:10px;">
+      <div style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;">溢价债券 YTD（低于票面利率）</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <input id="premYTDSlider" type="range" min="0.5" max="15" step="0.5" value="3" style="flex:1;">
+        <span id="premYTDVal" style="font-size:13px;font-weight:500;min-width:36px;color:#F3A04C;">3.0%</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px;">
+    <div style="background:var(--intensity-4);border-radius:10px;padding:12px 14px;">
+      <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">溢价债券久期</div>
+      <div id="premDur" style="font-size:22px;font-weight:500;color:#F3A04C;">—</div>
+      <div style="font-size:10px;color:var(--text-tertiary);">在最大期限处</div>
+    </div>
+    <div style="background:var(--intensity-4);border-radius:10px;padding:12px 14px;">
+      <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">折价债券久期</div>
+      <div id="discDur" style="font-size:22px;font-weight:500;color:#58B2DC;">—</div>
+      <div style="font-size:10px;color:var(--text-tertiary);">在最大期限处</div>
+    </div>
+    <div style="background:var(--intensity-4);border-radius:10px;padding:12px 14px;">
+      <div style="font-size:11px;color:var(--text-secondary);margin-bottom:4px;">平价债券久期</div>
+      <div id="parDur" style="font-size:22px;font-weight:500;color:#40B43E;">—</div>
+      <div style="font-size:10px;color:var(--text-tertiary);">YTD = Coupon</div>
+    </div>
+  </div>
+
+  <div style="background:var(--card-bg);border:.5px solid var(--intensity-8);border-radius:14px;padding:16px;">
+    <div style="display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;font-size:12px;color:var(--text-secondary);">
+      <span style="display:inline-flex;align-items:center;gap:5px;">
+        <span style="width:12px;height:3px;border-radius:2px;background:#F3A04C;display:inline-block;"></span>溢价债券 (YTD &lt; Coupon)
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;">
+        <span style="width:12px;height:3px;border-radius:2px;background:#58B2DC;display:inline-block;"></span>折价债券 (YTD &gt; Coupon)
+      </span>
+      <span style="display:inline-flex;align-items:center;gap:5px;">
+        <span style="width:12px;height:3px;border-radius:2px;background:#40B43E;display:inline-block;border-style:dashed;"></span>平价债券 (YTD = Coupon)
+      </span>
+    </div>
+    <div style="position:relative;width:100%;height:280px;">
+      <canvas id="durChart"></canvas>
+    </div>
+  </div>
+
+  <div id="insight" style="background:color-mix(in srgb,var(--accent) 10%,transparent);border:.5px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:10px;padding:12px 14px;margin-top:12px;font-size:12px;color:var(--text-primary);line-height:1.6;"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+function macaulayDuration(T, couponRate, ytd) {
+  if (T <= 0) return 0;
+  const c = couponRate / 100;
+  const y = ytd / 100;
+  let numerator = 0;
+  let denominator = 0;
+  for (let t = 1; t <= T; t++) {
+    const cf = (t === T) ? (c + 1) : c;
+    const pv = cf / Math.pow(1 + y, t);
+    numerator += t * pv;
+    denominator += pv;
+  }
+  return denominator > 0 ? numerator / denominator : 0;
+}
+
+const couponSlider = document.getElementById('couponSlider');
+const matSlider = document.getElementById('matSlider');
+const discYTDSlider = document.getElementById('discYTDSlider');
+const premYTDSlider = document.getElementById('premYTDSlider');
+const couponVal = document.getElementById('couponVal');
+const matVal = document.getElementById('matVal');
+const discYTDVal = document.getElementById('discYTDVal');
+const premYTDVal = document.getElementById('premYTDVal');
+const premDurEl = document.getElementById('premDur');
+const discDurEl = document.getElementById('discDur');
+const parDurEl = document.getElementById('parDur');
+const insightEl = document.getElementById('insight');
+
+let chart;
+
+function buildChart() {
+  const coupon = parseFloat(couponSlider.value);
+  const maxT = parseInt(matSlider.value);
+  const discYTD = parseFloat(discYTDSlider.value);
+  const premYTD = parseFloat(premYTDSlider.value);
+
+  couponVal.textContent = coupon.toFixed(1) + '%';
+  matVal.textContent = maxT + ' 年';
+  discYTDVal.textContent = discYTD.toFixed(1) + '%';
+  premYTDVal.textContent = premYTD.toFixed(1) + '%';
+
+  const labels = [];
+  const premData = [];
+  const discData = [];
+  const parData = [];
+
+  for (let t = 1; t <= maxT; t++) {
+    labels.push(t);
+    premData.push(parseFloat(macaulayDuration(t, coupon, premYTD).toFixed(3)));
+    discData.push(parseFloat(macaulayDuration(t, coupon, discYTD).toFixed(3)));
+    parData.push(parseFloat(macaulayDuration(t, coupon, coupon).toFixed(3)));
+  }
+
+  const finalPrem = premData[premData.length - 1];
+  const finalDisc = discData[discData.length - 1];
+  const finalPar = parData[parData.length - 1];
+
+  premDurEl.textContent = finalPrem.toFixed(2) + ' 年';
+  discDurEl.textContent = finalDisc.toFixed(2) + ' 年';
+  parDurEl.textContent = finalPar.toFixed(2) + ' 年';
+
+  const isDark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+  const gridColor = isDark ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.08)';
+  const textColor = isDark ? 'rgba(255,255,255,.5)' : 'rgba(0,0,0,.5)';
+
+  if (chart) {
+    chart.data.labels = labels;
+    chart.data.datasets[0].data = premData;
+    chart.data.datasets[1].data = discData;
+    chart.data.datasets[2].data = parData;
+    chart.options.scales.x.grid.color = gridColor;
+    chart.options.scales.y.grid.color = gridColor;
+    chart.options.scales.x.ticks.color = textColor;
+    chart.options.scales.y.ticks.color = textColor;
+    chart.update();
+  } else {
+    chart = new Chart(document.getElementById('durChart'), {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          {
+            label: '溢价债券',
+            data: premData,
+            borderColor: '#F3A04C',
+            backgroundColor: 'rgba(243,160,76,.08)',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.3,
+            fill: false
+          },
+          {
+            label: '折价债券',
+            data: discData,
+            borderColor: '#58B2DC',
+            backgroundColor: 'rgba(88,178,220,.08)',
+            borderWidth: 2,
+            pointRadius: 0,
+            tension: 0.3,
+            fill: false
+          },
+          {
+            label: '平价债券',
+            data: parData,
+            borderColor: '#40B43E',
+            borderDash: [5, 4],
+            borderWidth: 1.5,
+            pointRadius: 0,
+            tension: 0.3,
+            fill: false
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            callbacks: {
+              label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} 年`
+            }
+          }
+        },
+        scales: {
+          x: {
+            title: { display: true, text: '剩余期限 (年)', color: textColor, font: { size: 11 } },
+            grid: { color: gridColor },
+            ticks: { color: textColor, font: { size: 11 }, maxTicksLimit: 10 }
+          },
+          y: {
+            title: { display: true, text: 'Macaulay 久期 (年)', color: textColor, font: { size: 11 } },
+            grid: { color: gridColor },
+            ticks: { color: textColor, font: { size: 11 } }
+          }
+        }
+      }
+    });
+  }
+
+  let humpText = '';
+  let maxDiscDur = Math.max(...discData);
+  let maxDiscIdx = discData.indexOf(maxDiscDur);
+  if (maxDiscIdx < discData.length - 1 && maxDiscIdx > 0) {
+    humpText = `折价债券久期在第 <strong>${maxDiscIdx + 1} 年</strong> 处达到峰值 <strong>${maxDiscDur.toFixed(2)} 年</strong>，之后随期限缩短而下降，呈现"先增后减"的驼峰形态。`;
+  } else {
+    humpText = `在当前参数下，折价债券久期单调递减，未出现驼峰。可以尝试调高折价债券 YTD 或增大最大期限来观察驼峰现象。`;
+  }
+
+  insightEl.innerHTML = `
+    <strong>当前洞察：</strong>Coupon = ${coupon}%，溢价 YTD = ${premYTD}%，折价 YTD = ${discYTD}%。
+    在最大期限处，溢价债券久期（${finalPrem.toFixed(2)}年）${finalPrem > finalDisc ? '>' : '≤'} 折价债券久期（${finalDisc.toFixed(2)}年）。
+    久期大小取决于 YTD：YTD 越低，远期现金流折现越少，时间重心越靠后，久期越大。${humpText}
+  `;
+}
+
+if (window.Chart) {
+  buildChart();
+  [couponSlider, matSlider, discYTDSlider, premYTDSlider].forEach(el => {
+    el.addEventListener('input', buildChart);
+  });
+}
+</script>
+<script data-tabbit-widget-diagnostics="true">
+(function(){
+  if (window.__tabbitWidgetDiagnosticsInstalled) return;
+  window.__tabbitWidgetDiagnosticsInstalled = true;
+  window.__TABBIT_WIDGET_ERRORS__ = window.__TABBIT_WIDGET_ERRORS__ || [];
+  function emit(level, args) {
+    var payload = {
+      type: "tabbit_widget_diagnostics",
+      level: level,
+      message: Array.prototype.slice.call(args || []).map(function(item) {
+        if (item && item.stack) return item.stack;
+        if (typeof item === "string") return item;
+        try { return JSON.stringify(item); } catch (_) { return String(item); }
+      }).join(" "),
+      timestamp: Date.now()
+    };
+    window.__TABBIT_WIDGET_ERRORS__.push(payload);
+    try { window.parent && window.parent.postMessage(payload, "*"); } catch (_) {}
+  }
+  var originalError = console.error;
+  console.error = function() {
+    emit("error", arguments);
+    return originalError && originalError.apply(console, arguments);
+  };
+  window.addEventListener("error", function(event) {
+    emit("error", [event.message || "Script error", event.filename || "", event.lineno || ""]);
+  });
+  window.addEventListener("unhandledrejection", function(event) {
+    emit("unhandledrejection", [event.reason || "Unhandled promise rejection"]);
+  });
+})();
+</script>
+</body>
+</html>
